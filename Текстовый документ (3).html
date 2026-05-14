@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Расписание занятий — КТУ</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --border: #e0ddd6;
+  --text: #1a1917;
+  --text-2: #6b6760;
+  --text-3: #a09d98;
+  --accent: #2d5be3;
+  --accent-light: #edf0fd;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Manrope', sans-serif;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+/* ── Layout ── */
+.layout { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 220px;
+  min-width: 220px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.logo {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-name {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.logo-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+.nav { padding: 10px 8px; flex: 1; }
+.nav-section { margin-bottom: 18px; }
+.nav-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  padding: 0 10px 6px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 500;
+  transition: all 0.12s;
+  border: 1px solid transparent;
+  user-select: none;
+}
+.nav-item:hover { background: var(--bg); color: var(--text); }
+.nav-item.active {
+  background: var(--accent-light);
+  color: var(--accent);
+  border-color: #c8d4f9;
+}
+.nav-icon { font-size: 15px; line-height: 1; }
+
+.sidebar-footer {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-3);
+  font-family: var(--mono);
+}
+
+/* ── Main ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── Topbar ── */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.week-nav { display: flex; align-items: center; gap: 4px; }
+.btn-icon {
+  width: 30px; height: 30px;
+  border: 1px solid var(--border);
+  background: none;
+  border-radius: 7px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  color: var(--text-2);
+  transition: all 0.12s;
+}
+.btn-icon:hover { background: var(--bg); color: var(--text); }
+
+.week-range {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  min-width: 180px;
+  text-align: center;
+  font-weight: 500;
+}
+
+.btn-today {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  background: none;
+  border-radius: 7px;
+  font-size: 12px;
+  font-family: var(--sans);
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-2);
+  transition: all 0.12s;
+}
+.btn-today:hover { background: var(--bg); }
+
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+.btn-add {
+  padding: 7px 14px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  font-size: 12px;
+  font-family: var(--sans);
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+.btn-add:hover { opacity: 0.88; }
+
+/* ── Calendar ── */
+.cal-wrap { flex: 1; overflow: auto; }
+
+.cal {
+  display: grid;
+  grid-template-columns: 52px repeat(6, 1fr);
+  min-width: 640px;
+}
+
+.cal-corner {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+
+.day-head {
+  position: sticky; top: 0; z-index: 4;
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+  border-right: 1px solid var(--border);
+  padding: 10px 6px;
+  text-align: center;
+}
+.day-head.today-h { background: #f0f3fd; }
+.day-name { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
+.day-num { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.1; margin-top: 2px; }
+.day-head.today-h .day-num {
+  background: var(--accent);
+  color: #fff;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  margin: 2px auto 0;
+}
+
+.time-cell {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 6px 0 0;
+  height: 64px;
+  text-align: right;
+}
+.time-txt { font-family: var(--mono); font-size: 10px; color: var(--text-3); }
+
+.slot {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  height: 64px;
+  position: relative;
+  padding: 2px;
+}
+.slot.today-col { background: #fafbff; }
+.slot:hover .slot-add-btn { opacity: 1; }
+
+.slot-add-btn {
+  position: absolute;
+  inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.12s;
+  background: transparent;
+  border: none;
+}
+.slot-add-btn span {
+  width: 20px; height: 20px;
+  background: var(--accent-light);
+  color: var(--accent);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  font-weight: 300;
+  border: 1px dashed #9aafe8;
+}
+
+/* ── Events ── */
+.ev {
+  position: absolute;
+  left: 3px; right: 3px;
+  border-radius: 6px;
+  padding: 4px 7px;
+  cursor: pointer;
+  transition: filter 0.1s;
+  overflow: hidden;
+  z-index: 2;
+}
+.ev:hover { filter: brightness(0.94); }
+.ev-title { font-size: 11px; font-weight: 700; line-height: 1.25; }
+.ev-sub { font-size: 10px; opacity: 0.75; margin-top: 1px; }
+.ev-del {
+  position: absolute;
+  top: 3px; right: 5px;
+  font-size: 13px;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.12s;
+  line-height: 1;
+  background: none;
+  border: none;
+  color: inherit;
+  padding: 0;
+}
+.ev:hover .ev-del { opacity: 0.7; }
+.ev-del:hover { opacity: 1 !important; }
+
+/* Color classes */
+.c-blue   { background: #ddeafc; color: #1a4cb3; }
+.c-green  { background: #d8f0d8; color: #1a6b2a; }
+.c-amber  { background: #fdefd3; color: #8c5a0a; }
+.c-coral  { background: #fde0d7; color: #a33020; }
+.c-purple { background: #ece8fa; color: #5042a0; }
+.c-teal   { background: #d3f2eb; color: #0f6e56; }
+.c-pink   { background: #fde0ee; color: #8a2555; }
+.c-gray   { background: #eceae5; color: #4a4845; }
+
+/* ── Modal ── */
+.overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(26,25,23,0.45);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border-radius: 14px;
+  width: 380px;
+  padding: 24px;
+  border: 1px solid var(--border);
+}
+.modal-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); margin-bottom: 5px; }
+.field input, .field select {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  outline: none;
+  transition: border-color 0.12s;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-actions { display: flex; gap: 8px; margin-top: 20px; justify-content: flex-end; }
+.btn-cancel {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  background: none;
+  border-radius: 7px;
+  font-size: 13px;
+  font-family: var(--sans);
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-2);
+}
+.btn-save {
+  padding: 8px 20px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  font-size: 13px;
+  font-family: var(--sans);
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-cancel:hover { background: var(--bg); }
+.btn-save:hover { opacity: 0.88; }
+
+/* Color picker */
+.color-picker { display: flex; gap: 7px; flex-wrap: wrap; }
+.color-dot {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.1s;
+}
+.color-dot.sel { border-color: var(--text); transform: scale(1.15); }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-name">КТУ / Расписание</div>
+      <div class="logo-sub">Академический календарь</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">
+        <div class="nav-label">Просмотр</div>
+        <div class="nav-item active" onclick="setFilter('all',this)">
+          <span class="nav-icon">📅</span> Все занятия
+        </div>
+        <div class="nav-item" onclick="setFilter('events',this)">
+          <span class="nav-icon">📢</span> Мероприятия
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Кафедры</div>
+        <div class="nav-item" onclick="setFilter('Информатика',this)">
+          <span class="nav-icon">💻</span> Информатика
+        </div>
+        <div class="nav-item" onclick="setFilter('Математика',this)">
+          <span class="nav-icon">📐</span> Математика
+        </div>
+        <div class="nav-item" onclick="setFilter('Физика',this)">
+          <span class="nav-icon">⚛️</span> Физика
+        </div>
+        <div class="nav-item" onclick="setFilter('Языки',this)">
+          <span class="nav-icon">🌐</span> Языки
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-footer">v1.0 · 2025</div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="week-nav">
+        <button class="btn-icon" onclick="shiftWeek(-1)" title="Назад">&#8249;</button>
+        <div class="week-range" id="weekRange">—</div>
+        <button class="btn-icon" onclick="shiftWeek(1)" title="Вперёд">&#8250;</button>
+      </div>
+      <button class="btn-today" onclick="goToday()">Сегодня</button>
+      <div class="topbar-right">
+        <button class="btn-add" onclick="openModal()">+ Добавить пару</button>
+      </div>
+    </div>
+
+    <div class="cal-wrap">
+      <div class="cal" id="cal"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="modalTitle">Добавить занятие</div>
+    <div class="field">
+      <label>Название</label>
+      <input type="text" id="fTitle" placeholder="Напр. Линейная алгебра">
+    </div>
+    <div class="field">
+      <label>Аудитория</label>
+      <input type="text" id="fRoom" placeholder="Напр. ауд. 301">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>День недели</label>
+        <select id="fDay">
+          <option value="0">Понедельник</option>
+          <option value="1">Вторник</option>
+          <option value="2">Среда</option>
+          <option value="3">Четверг</option>
+          <option value="4">Пятница</option>
+          <option value="5">Суббота</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Пара</label>
+        <select id="fSlot">
+          <option value="0">1-я (8:00)</option>
+          <option value="1">2-я (9:30)</option>
+          <option value="2">3-я (11:00)</option>
+          <option value="3">4-я (12:30)</option>
+          <option value="4">5-я (14:00)</option>
+          <option value="5">6-я (15:30)</option>
+          <option value="6">7-я (17:00)</option>
+          <option value="7">8-я (18:30)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Длительность</label>
+      <select id="fSpan">
+        <option value="1">1 пара (1.5 ч)</option>
+        <option value="2">2 пары (3 ч)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Кафедра</label>
+      <select id="fCat">
+        <option value="Информатика">Информатика</option>
+        <option value="Математика">Математика</option>
+        <option value="Физика">Физика</option>
+        <option value="Языки">Языки</option>
+        <option value="events">Мероприятие</option>
+        <option value="all">Общее</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Цвет</label>
+      <div class="color-picker" id="colorPicker"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Отмена</button>
+      <button class="btn-save" onclick="saveEvent()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS_RU = ['Пн','Вт','Ср','Чт','Пт','Сб'];
+const TIMES = ['8:00','9:30','11:00','12:30','14:00','15:30','17:00','18:30'];
+const COLORS = ['c-blue','c-green','c-amber','c-coral','c-purple','c-teal','c-pink','c-gray'];
+const COLOR_HEX = {
+  'c-blue':'#3b82f6','c-green':'#22c55e','c-amber':'#f59e0b',
+  'c-coral':'#ef4444','c-purple':'#8b5cf6','c-teal':'#14b8a6',
+  'c-pink':'#ec4899','c-gray':'#6b7280'
+};
+
+let weekOffset = 0;
+let currentFilter = 'all';
+let selectedColor = 'c-blue';
+let editingId = null;
+
+// Storage
+function load() {
+  try { return JSON.parse(localStorage.getItem('sched_events') || '[]'); } catch { return []; }
+}
+function save(data) {
+  localStorage.setItem('sched_events', JSON.stringify(data));
+}
+
+// Seed data if empty
+function seedIfEmpty() {
+  if (load().length) return;
+  const seed = [
+    {id:1,title:'Мат. анализ',room:'ауд. 301',day:0,slot:0,span:2,color:'c-blue',cat:'Математика'},
+    {id:2,title:'Программирование',room:'ауд. 215',day:1,slot:0,span:2,color:'c-green',cat:'Информатика'},
+    {id:3,title:'Физика',room:'ауд. 112',day:0,slot:3,span:2,color:'c-coral',cat:'Физика'},
+    {id:4,title:'Английский',room:'ауд. 408',day:1,slot:4,span:2,color:'c-purple',cat:'Языки'},
+    {id:5,title:'Линейная алгебра',room:'ауд. 301',day:2,slot:1,span:2,color:'c-blue',cat:'Математика'},
+    {id:6,title:'БД и SQL',room:'ауд. 215',day:2,slot:4,span:2,color:'c-green',cat:'Информатика'},
+    {id:7,title:'Теория вероятн.',room:'ауд. 301',day:3,slot:3,span:2,color:'c-amber',cat:'Математика'},
+    {id:8,title:'Физкультура',room:'Спортзал',day:4,slot:4,span:2,color:'c-teal',cat:'all'},
+    {id:9,title:'День открытых дверей',room:'Актовый зал',day:2,slot:0,span:2,color:'c-pink',cat:'events'},
+  ];
+  save(seed);
+}
+
+function nextId() {
+  const evs = load();
+  return evs.length ? Math.max(...evs.map(e=>e.id))+1 : 1;
+}
+
+// Filter
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+// Week navigation
+function getMondayOf(d) {
+  const day = new Date(d); day.setHours(0,0,0,0);
+  const dow = day.getDay()||7;
+  day.setDate(day.getDate()-dow+1);
+  return day;
+}
+function shiftWeek(d) { weekOffset+=d; render(); }
+function goToday() { weekOffset=0; render(); }
+
+function fmtDate(d) {
+  return d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+}
+
+// Render
+function render() {
+  const today = new Date();
+  const base = getMondayOf(today);
+  base.setDate(base.getDate()+weekOffset*7);
+  const days = Array.from({length:6},(_,i)=>{
+    const d=new Date(base); d.setDate(base.getDate()+i); return d;
+  });
+
+  document.getElementById('weekRange').textContent =
+    fmtDate(days[0])+' – '+fmtDate(days[5]);
+
+  const cal = document.getElementById('cal');
+  cal.innerHTML = '';
+
+  const evs = load().filter(e => currentFilter==='all' || e.cat===currentFilter);
+
+  // Corner
+  const corner = document.createElement('div');
+  corner.className = 'cal-corner';
+  cal.appendChild(corner);
+
+  // Day headers
+  days.forEach((d,i) => {
+    const isToday = d.toDateString()===today.toDateString();
+    const h = document.createElement('div');
+    h.className = 'day-head'+(isToday?' today-h':'');
+    const numEl = isToday
+      ? `<div class="day-num"><span>${d.getDate()}</span></div>`
+      : `<div class="day-num">${d.getDate()}</div>`;
+    h.innerHTML = `<div class="day-name">${DAYS_RU[i]}</div>${numEl}`;
+    cal.appendChild(h);
+  });
+
+  // Rows
+  TIMES.forEach((t, si) => {
+    const tc = document.createElement('div');
+    tc.className = 'time-cell';
+    tc.innerHTML = `<span class="time-txt">${t}</span>`;
+    cal.appendChild(tc);
+
+    days.forEach((d, di) => {
+      const isToday = d.toDateString()===today.toDateString();
+      const cell = document.createElement('div');
+      cell.className = 'slot'+(isToday?' today-col':'');
+
+      // Add button hint
+      const addBtn = document.createElement('button');
+      addBtn.className = 'slot-add-btn';
+      addBtn.innerHTML = '<span>+</span>';
+      addBtn.title = 'Добавить пару';
+      addBtn.onclick = () => openModal(di, si);
+      cell.appendChild(addBtn);
+
+      // Events in this slot
+      const slotEvs = evs.filter(e=>e.day===di && e.slot===si);
+      slotEvs.forEach(ev => {
+        const el = document.createElement('div');
+        el.className = 'ev '+(ev.color||'c-blue');
+        el.style.top = '2px';
+        el.style.height = ((ev.span||1)*64-4)+'px';
+        el.innerHTML = `
+          <div class="ev-title">${ev.title}</div>
+          <div class="ev-sub">${ev.room||''}</div>
+          <button class="ev-del" onclick="deleteEvent(${ev.id},event)" title="Удалить">×</button>
+        `;
+        el.addEventListener('click', () => openModal(di,si,ev));
+        cell.appendChild(el);
+      });
+
+      cal.appendChild(cell);
+    });
+  });
+}
+
+// Modal
+function openModal(day, slot, ev) {
+  editingId = ev ? ev.id : null;
+  document.getElementById('modalTitle').textContent = ev ? 'Редактировать занятие' : 'Добавить занятие';
+  document.getElementById('fTitle').value = ev ? ev.title : '';
+  document.getElementById('fRoom').value = ev ? ev.room : '';
+  document.getElementById('fDay').value = day !== undefined ? day : 0;
+  document.getElementById('fSlot').value = slot !== undefined ? slot : 0;
+  document.getElementById('fSpan').value = ev ? ev.span : 1;
+  document.getElementById('fCat').value = ev ? ev.cat : 'all';
+  selectedColor = ev ? ev.color : 'c-blue';
+  renderColorPicker();
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('fTitle').focus();
+}
+
+function closeModal(e) {
+  if (!e || e.target===document.getElementById('overlay'))
+    document.getElementById('overlay').classList.remove('open');
+}
+
+function renderColorPicker() {
+  const cp = document.getElementById('colorPicker');
+  cp.innerHTML = '';
+  COLORS.forEach(c => {
+    const dot = document.createElement('div');
+    dot.className = 'color-dot'+(c===selectedColor?' sel':'');
+    dot.style.background = COLOR_HEX[c];
+    dot.onclick = () => { selectedColor=c; renderColorPicker(); };
+    cp.appendChild(dot);
+  });
+}
+
+function saveEvent() {
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) { document.getElementById('fTitle').focus(); return; }
+  const ev = {
+    id: editingId || nextId(),
+    title,
+    room: document.getElementById('fRoom').value.trim(),
+    day: parseInt(document.getElementById('fDay').value),
+    slot: parseInt(document.getElementById('fSlot').value),
+    span: parseInt(document.getElementById('fSpan').value),
+    cat: document.getElementById('fCat').value,
+    color: selectedColor,
+  };
+  let evs = load();
+  if (editingId) {
+    evs = evs.map(e => e.id===editingId ? ev : e);
+  } else {
+    evs.push(ev);
+  }
+  save(evs);
+  document.getElementById('overlay').classList.remove('open');
+  render();
+}
+
+function deleteEvent(id, e) {
+  e.stopPropagation();
+  if (!confirm('Удалить это занятие?')) return;
+  save(load().filter(ev=>ev.id!==id));
+  render();
+}
+
+// Init
+seedIfEmpty();
+renderColorPicker();
+render();
+</script>
+</body>
+</html>
